@@ -28,93 +28,92 @@ def main():
     try:
         # 1. 크롤링
         print("\n[1/6] 어미새 게시판 크롤링 중...")
-        crawler = EomisaeCrawler(delay=1.5)
+        crawler = EomisaeCrawler(delay=1.5, sort_by_date=True)
         posts = crawler.get_today_posts(max_pages=10)
         
         if not posts:
             print("오늘 날짜의 게시글이 없습니다.")
+            print("프로그램을 종료합니다.")
             return
         
         top_10 = crawler.get_top_10(posts)
-        print(f"✓ Top 10 상품 수집 완료 ({len(top_10)}개)")
+        count_text = f"Top {len(top_10)}" if len(top_10) >= 10 else f"{len(top_10)}개"
+        print(f"✓ {count_text} 상품 수집 완료 ({len(top_10)}개)")
         
         for i, product in enumerate(top_10, 1):
             print(f"  {i}. {product['title']} (추천: {product['recommend_count']})")
         
-        # 2. 텍스트 생성
-        print("\n[2/6] 상품 소개 문장 생성 중...")
+        # 2. 텍스트 생성 (전체 스크립트)
+        print("\n[2/6] 전체 스크립트 생성 중...")
         text_gen = TextGenerator()
-        intro_texts = []
+        
+        # 전체 상품을 소개하는 하나의 연속된 스크립트 생성
+        full_script = text_gen.generate_full_script(top_10)
         description = text_gen.generate_description(top_10)
         
-        for i, product in enumerate(top_10, 1):
-            intro = text_gen.generate_intro(product, i)
-            intro_texts.append(intro)
-            print(f"  {i}. {intro}")
+        print(f"생성된 전체 스크립트:")
+        print(f"  {full_script[:200]}...")
         
-        # 3. 이미지 생성
-        print("\n[3/6] AI 이미지 생성 중...")
+        # 3. 이미지 생성 (크롤링 이미지 우선 사용)
+        print("\n[3/6] 이미지 준비 중...")
         img_gen = ImageGenerator()
         images = []
         
         for i, product in enumerate(top_10, 1):
-            print(f"  {i}. {product['title']} 이미지 생성 중...")
+            if product.get('image_url'):
+                print(f"  {i}. {product['title'][:50]}... 크롤링 이미지 사용")
+            else:
+                print(f"  {i}. {product['title'][:50]}... AI 이미지 생성")
+            
             image = img_gen.generate_product_image(product, i)
             img_path = f"temp/product_{i}.png"
             image.save(img_path)
             images.append(image)
         
-        print("✓ 이미지 생성 완료")
+        print("✓ 이미지 준비 완료")
         
-        # 4. TTS 음성 생성
-        print("\n[4/6] TTS 음성 생성 중...")
-        tts_gen = TTSGenerator()
-        audio_files = []
+        # 4. TTS 음성 생성은 영상 제작 시 각 문단별로 생성됨 (목표 시간에 맞춰)
+        print("\n[4/6] TTS 음성 생성 (영상 제작 시 자동 생성)")
         
-        for i, intro_text in enumerate(intro_texts, 1):
-            print(f"  {i}. 음성 생성 중...")
-            audio_path = tts_gen.generate_speech(intro_text, f"temp/audio_{i}.mp3")
-            audio_files.append(audio_path)
-        
-        print("✓ 음성 생성 완료")
-        
-        # 5. 영상 제작
+        # 5. 영상 제작 (하나의 연속된 영상)
         print("\n[5/6] YouTube Shorts 영상 제작 중...")
         video_creator = VideoCreator()
         
-        # 단일 영상으로 합성 (각 상품을 순차적으로 표시)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         output_video_path = f"output/shorts_{timestamp}.mp4"
         
-        video_creator.create_shorts_video(
+        # 전체 상품을 하나의 연속된 영상으로 생성 (최대 15초)
+        # 각 문단별로 목표 시간에 맞춰 TTS 생성됨
+        video_creator.create_continuous_video(
             products=top_10,
             images=images,
-            audio_files=audio_files,
-            intro_texts=intro_texts,
+            audio_file=None,  # 더 이상 전체 오디오 파일 불필요
+            full_script=full_script,
             output_path=output_video_path,
-            duration_per_product=1.5
+            max_duration=15.0
         )
         
         print(f"✓ 영상 제작 완료: {output_video_path}")
         
-        # 6. YouTube 업로드
-        print("\n[6/6] YouTube 업로드 중...")
-        uploader = YouTubeUploader()
-        
-        title = f"오늘의 HOT 10 상품 – 어미새 정리 ({datetime.now().strftime('%Y년 %m월 %d일')})"
-        tags = ["어미새", "핫딜", "쇼핑", "리뷰", "할인", "추천상품"]
-        
-        video_info = uploader.upload_video(
-            video_path=output_video_path,
-            title=title,
-            description=description,
-            tags=tags,
-            privacy_status="public"
-        )
-        
-        uploader.log_upload(video_info)
-        print(f"✓ YouTube 업로드 완료!")
-        print(f"  영상 URL: https://www.youtube.com/watch?v={video_info['id']}")
+        # 6. YouTube 업로드 (주석 처리 - 영상 확인 후 활성화)
+        # print("\n[6/6] YouTube 업로드 중...")
+        # uploader = YouTubeUploader()
+        # 
+        # title = f"오늘의 HOT 10 상품 – 어미새 정리 ({datetime.now().strftime('%Y년 %m월 %d일')})"
+        # tags = ["어미새", "핫딜", "쇼핑", "리뷰", "할인", "추천상품"]
+        # 
+        # video_info = uploader.upload_video(
+        #     video_path=output_video_path,
+        #     title=title,
+        #     description=description,
+        #     tags=tags,
+        #     privacy_status="public"
+        # )
+        # 
+        # uploader.log_upload(video_info)
+        # print(f"✓ YouTube 업로드 완료!")
+        # print(f"  영상 URL: https://www.youtube.com/watch?v={video_info['id']}")
+        print("\n[6/6] YouTube 업로드 건너뜀 (주석 처리됨)")
         
         print("\n" + "=" * 50)
         print("모든 작업이 완료되었습니다!")

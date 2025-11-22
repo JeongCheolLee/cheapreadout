@@ -48,6 +48,8 @@ class YouTubeUploader:
                     )
                 
                 # OAuth 클라이언트 설정 파일 생성 (임시)
+                # redirect_uris는 Google Cloud Console에서 설정한 것과 일치해야 함
+                # 로컬 서버 사용 시: http://localhost 또는 http://localhost:8080 등
                 flow = InstalledAppFlow.from_client_config(
                     {
                         "installed": {
@@ -55,13 +57,14 @@ class YouTubeUploader:
                             "client_secret": client_secret,
                             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
                             "token_uri": "https://oauth2.googleapis.com/token",
-                            "redirect_uris": ["http://localhost"]
+                            "redirect_uris": ["http://localhost:8080", "http://localhost"]
                         }
                     },
                     SCOPES
                 )
                 
-                creds = flow.run_local_server(port=0)
+                # 포트 8080에서 실행 (Google Cloud Console에 등록된 redirect URI와 일치)
+                creds = flow.run_local_server(port=8080, open_browser=True)
             
             # 토큰 저장
             with open('token.pickle', 'wb') as token:

@@ -33,6 +33,14 @@ class ImageGenerator:
         Returns:
             PIL Image 객체
         """
+        # 1순위: 크롤링한 이미지 URL 사용
+        if product.get('image_url'):
+            from image_downloader import download_image_from_url
+            downloaded_image = download_image_from_url(product['image_url'])
+            if downloaded_image:
+                return downloaded_image
+        
+        # 2순위: AI 이미지 생성
         prompt = self._create_image_prompt(product, index)
         
         if self.use_dalle:

@@ -73,6 +73,41 @@ class TextGenerator:
         price_text = f" {product['price']}" if product['price'] else ""
         return f"어미새 {index}위 인기 상품, {product['title']}. 추천 {product['recommend_count']}회{price_text}!"
     
+    def generate_full_script(self, products: list) -> str:
+        """
+        전체 상품을 소개하는 하나의 연속된 스크립트 생성
+        각 상품별로 명확한 문단으로 구분
+        
+        Args:
+            products: Top 10 상품 리스트
+            
+        Returns:
+            전체 스크립트 텍스트 (인트로 + 본문 + 아웃트로)
+        """
+        # 인트로
+        intro = "오늘 어미새에서 가장 인기 있는 상품들을 소개합니다!"
+        
+        # 본문: 각 상품별로 명확한 문단으로 구분 (줄바꿈으로 구분)
+        body_parts = []
+        for i, product in enumerate(products, 1):
+            if i == 1:
+                product_text = f"{i}위는 {product['title']}입니다. 추천 {product['recommend_count']}회를 기록했어요."
+            elif i == len(products):
+                product_text = f"마지막으로 {i}위는 {product['title']}입니다. 추천 {product['recommend_count']}회입니다."
+            else:
+                product_text = f"{i}위는 {product['title']}입니다. 추천 {product['recommend_count']}회를 받았어요."
+            
+            # 각 상품을 줄바꿈으로 구분 (문단 구분)
+            body_parts.append(product_text)
+        
+        # 아웃트로
+        outro = "더 자세한 정보와 링크는 영상 설명을 확인해주세요!"
+        
+        # 전체 스크립트 합치기 (줄바꿈으로 문단 구분)
+        full_script = f"{intro}\n\n" + "\n\n".join(body_parts) + f"\n\n{outro}"
+        
+        return full_script
+    
     def generate_description(self, products: list) -> str:
         """
         YouTube 영상 설명란 생성
